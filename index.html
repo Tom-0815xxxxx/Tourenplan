@@ -62,7 +62,12 @@ async function gh(path, file) {
   if (r.ok) { const j = await r.json(); return file ? b64text(j.content) : j; }
   if (r.status === 401) throw new Error("Der Zugangsschlüssel ist ungültig oder abgelaufen.");
   if (r.status === 404) throw new Error("Daten nicht gefunden – oder der Schlüssel hat keinen Zugriff auf „" + Z.repo + "“.");
-  if (r.status === 403 || r.status === 429) throw new Error("GitHub verweigert gerade den Zugriff. Später erneut versuchen.");
+  if (r.status === 403 || r.status === 429) {
+    let m = ""; try { m = (await r.json()).message || ""; } catch (e) {}
+    if (/not accessible|permission/i.test(m)) throw new Error("Dem Schlüssel fehlt das Leserecht: beim Token unter Permissions „Contents: Read-only“ setzen. [" + m + "]");
+    if (r.headers.get("x-ratelimit-remaining") === "0") throw new Error("Zu viele Anfragen an GitHub. In einer Stunde erneut versuchen.");
+    throw new Error("GitHub verweigert den Zugriff. [" + (m || r.status) + "]");
+  }
   throw new Error("GitHub-Fehler " + r.status);
 }
 async function netErr(x) {
