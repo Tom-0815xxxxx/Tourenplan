@@ -51,15 +51,27 @@ let Z = Object.assign({}, DEF, ls.get(KEY) || {});
 const enc = p => p.split("/").map(encodeURIComponent).join("/");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-async function gh(path, raw) {
-  const r = await fetch(`https://api.github.com/repos/${enc(Z.owner)}/${enc(Z.repo)}/${path}`, {cache: "no-store", headers: {
-    Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
-    Authorization: `Bearer ${Z.token}`, "X-GitHub-Api-Version": "2022-11-28"}});
-  if (r.ok) return raw ? r.text() : r.json();
+const clean = t => String(t || "").replace(/[^\x21-\x7e]/g, "");   // unsichtbare Zeichen aus kopierten Schlüsseln entfernen
+const b64text = b => new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g, "")), c => c.charCodeAt(0)));
+async function gh(path, file) {
+  let r;
+  try {
+    r = await fetch(`https://api.github.com/repos/${enc(Z.owner)}/${enc(Z.repo)}/${path}`, {cache: "no-store",
+      headers: {Accept: "application/vnd.github+json", Authorization: "token " + clean(Z.token)}});
+  } catch (x) { throw await netErr(x); }
+  if (r.ok) { const j = await r.json(); return file ? b64text(j.content) : j; }
   if (r.status === 401) throw new Error("Der Zugangsschlüssel ist ungültig oder abgelaufen.");
   if (r.status === 404) throw new Error("Daten nicht gefunden – oder der Schlüssel hat keinen Zugriff auf „" + Z.repo + "“.");
   if (r.status === 403 || r.status === 429) throw new Error("GitHub verweigert gerade den Zugriff. Später erneut versuchen.");
   throw new Error("GitHub-Fehler " + r.status);
+}
+async function netErr(x) {
+  // Ist GitHub überhaupt erreichbar (ohne Schlüssel)?
+  let open = false;
+  try { open = (await fetch("https://api.github.com/zen", {cache: "no-store"})).ok; } catch (e) {}
+  if (!navigator.onLine) return new Error("Keine Verbindung. Für die erste Anmeldung braucht es Internet.");
+  if (!open) return new Error("GitHub (api.github.com) ist von diesem Gerät nicht erreichbar – oft blockiert ein Werbeblocker, privates DNS oder ein Firmen-/WLAN-Filter. Anderes Netz (z. B. mobile Daten) oder Blocker kurz aus probieren. [" + x.message + "]");
+  return new Error("GitHub ist erreichbar, aber die Anfrage mit dem Schlüssel wurde blockiert. Schlüssel neu kopieren und einfügen; bei Werbeblocker kurz deaktivieren. [" + x.message + "]");
 }
 async function fetchAll() {
   const meta = await gh("");                          // prüft Zugang, liefert Standard-Branch
@@ -123,7 +135,7 @@ function showLogin(err) {
       ls.set(KEY, Z); ls.set(CACHE, c);
       start(c);
     } catch (x) {
-      er.textContent = x.message === "Failed to fetch" ? "Keine Verbindung. Für die erste Anmeldung braucht es Internet." : x.message;
+      er.textContent = x.message;
       b.disabled = false; b.textContent = "Anmelden";
     }
   };
@@ -150,7 +162,7 @@ async function boot() {
   }
   if (!Z.token) return showLogin("");
   try { const c = await fetchAll(); ls.set(KEY, Z); ls.set(CACHE, c); start(c); }
-  catch (x) { showLogin(x.message === "Failed to fetch" ? "Keine Verbindung." : x.message); }
+  catch (x) { showLogin(x.message); }
 }
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 boot();
