@@ -56,7 +56,7 @@ const b64text = b => new TextDecoder().decode(Uint8Array.from(atob(String(b).rep
 async function gh(path, file) {
   let r;
   try {
-    r = await fetch(`https://api.github.com/repos/${enc(Z.owner)}/${enc(Z.repo)}/${path}`, {cache: "no-store",
+    r = await fetch(`https://api.github.com/repos/${enc(Z.owner.trim())}/${enc(Z.repo.trim())}${path ? "/" + path : ""}`, {cache: "no-store",
       headers: {Accept: "application/vnd.github+json", Authorization: "token " + clean(Z.token)}});
   } catch (x) { throw await netErr(x); }
   if (r.ok) { const j = await r.json(); return file ? b64text(j.content) : j; }
