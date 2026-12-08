@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1b2328">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tourenplan">
+<title>Tourenplan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/* Tourenplan – öffentliche Hülle. Enthält keine Tourdaten.
+   App und Daten liegen im privaten Repository und werden erst nach der Anmeldung geladen. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10161a);--card:light-dark(#f3f5f4,#172026);--ink:light-dark(#1b2328,#e6ecef);--ink2:light-dark(#5b676e,#9aa8b0);--line:light-dark(#dfe3e4,#2a363d);--red:light-dark(#d2231b,#ff5a4f);--blue:light-dark(#1f6fb2,#5aa9ec)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#login{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8vh) 18px 40px}
+#login .logo{width:72px;height:72px;border-radius:16px;display:block;margin-bottom:14px}
+#login h1{font-size:30px;line-height:1.1;margin:0 0 6px}
+#login .m{color:var(--ink2);font-size:15px;margin:0 0 18px}
+#login label{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
+#login input{width:100%;font:16px system-ui,sans-serif;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#login input:focus{outline:2px solid var(--blue);outline-offset:1px}
+#login button{width:100%;min-height:50px;margin-top:18px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font:600 17px system-ui,sans-serif;cursor:pointer}
+#login button.sec{background:transparent;color:var(--red);border:1px solid var(--line);margin-top:10px;font-size:15px;min-height:44px}
+#login details{margin-top:16px;font-size:14px;color:var(--ink2)}
+#login summary{cursor:pointer;min-height:40px;display:flex;align-items:center}
+#login .e{color:var(--red);font-size:15px;min-height:1.4em;margin:12px 0 0}
+#login .hint{font-size:13.5px;color:var(--ink2);margin-top:22px;line-height:1.5}
+#load{display:grid;place-items:center;min-height:100dvh;color:var(--ink2)}
+</style>
+</head>
+<body>
+<div id="load">Tourenplan wird geladen …</div>
+<script>
+{
+/* ---------- Zugang ---------- */
+const KEY = "tp.zugang", CACHE = "tp.cache";
+const DEF = {owner: "Tom-0815xxxxx", repo: "Tourenplan-daten", branch: "main", token: ""};
+const FILES = ["app/app.css", "app/app.html", "app/app.js", "daten/touren.json"];
+const ls = {get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+            set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+            del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
+let Z = Object.assign({}, DEF, ls.get(KEY) || {});
+const enc = p => p.split("/").map(encodeURIComponent).join("/");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function gh(path, raw) {
+  const r = await fetch(`https://api.github.com/repos/${enc(Z.owner)}/${enc(Z.repo)}/${path}`, {cache: "no-store", headers: {
+    Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+    Authorization: `Bearer ${Z.token}`, "X-GitHub-Api-Version": "2022-11-28"}});
+  if (r.ok) return raw ? r.text() : r.json();
+  if (r.status === 401) throw new Error("Der Zugangsschlüssel ist ungültig oder abgelaufen.");
+  if (r.status === 404) throw new Error("Daten nicht gefunden – oder der Schlüssel hat keinen Zugriff auf „" + Z.repo + "“.");
+  if (r.status === 403 || r.status === 429) throw new Error("GitHub verweigert gerade den Zugriff. Später erneut versuchen.");
+  throw new Error("GitHub-Fehler " + r.status);
+}
+async function fetchAll() {
+  const meta = await gh("");                          // prüft Zugang, liefert Standard-Branch
+  Z.branch = meta.default_branch || "main";
+  const ref = "?ref=" + encodeURIComponent(Z.branch);
+  const [css, html, js, data] = await Promise.all(FILES.map(f => gh("contents/" + enc(f) + ref, true)));
+  JSON.parse(data);                                    // Daten müssen gültig sein
+  return {css, html, js, data, at: Date.now()};
+}
+
+/* ---------- Start der App ---------- */
+let started = false;
+function start(c) {
+  started = true;
+  window.DATA = JSON.parse(c.data);
+  window.TP = Object.freeze({
+    logout() { if (confirm("Zugang und gespeicherte Tourdaten von diesem Gerät löschen?")) { ls.del(KEY); ls.del(CACHE); location.reload(); } },
+    get stand() { return c.at; }
+  });
+  const st = document.createElement("style"); st.textContent = c.css; document.head.append(st);
+  document.body.innerHTML = c.html;
+  const s = document.createElement("script"); s.textContent = c.js; document.body.append(s);
+}
+function toast(t, act) {
+  const d = document.createElement("div");
+  d.setAttribute("role", "status");
+  d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:50;background:#1b2328;color:#fff;border-radius:12px;padding:12px 14px;font:15px system-ui,sans-serif;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25)";
+  d.innerHTML = `<span style="flex:1">${esc(t)}</span>` + (act ? `<button style="border:0;background:#fff;color:#1b2328;border-radius:8px;min-height:40px;padding:0 14px;font-weight:600">${esc(act)}</button>` : "");
+  if (act) d.querySelector("button").onclick = () => location.reload();
+  document.body.append(d); if (!act) setTimeout(() => d.remove(), 4000);
+}
+
+/* ---------- Anmeldeseite ---------- */
+function showLogin(err) {
+  document.body.innerHTML = `<main id="login">
+  <img class="logo" src="icon-192.png" alt="">
+  <h1>Tourenplan</h1>
+  <p class="m">50 Bergtouren in Allgäu, Tannheimer Tal, Lechtal und Kleinwalsertal. Nur mit persönlichem Zugangsschlüssel.</p>
+  <form id="f" autocomplete="off">
+  <label for="t">Zugangsschlüssel</label>
+  <input id="t" type="password" autocapitalize="off" spellcheck="false" placeholder="${Z.token ? "gespeichert – leer lassen zum Behalten" : "github_pat_…"}">
+  <details><summary>Erweitert</summary>
+   <label for="o">GitHub-Konto</label><input id="o" autocapitalize="off" spellcheck="false" value="${esc(Z.owner)}">
+   <label for="r">Daten-Repository</label><input id="r" autocapitalize="off" spellcheck="false" value="${esc(Z.repo)}">
+  </details>
+  <button type="submit" id="go">Anmelden</button>
+  ${Z.token ? `<button type="button" class="sec" id="del">Zugang von diesem Gerät löschen</button>` : ""}
+  </form>
+  <p class="e" id="e">${esc(err || "")}</p>
+  <p class="hint">Der Schlüssel bleibt nur auf diesem Gerät. Nach der ersten Anmeldung funktioniert die App auch ohne Netz. Private Nutzung – nicht weitergeben.</p>
+  </main>`;
+  document.getElementById("f").onsubmit = async e => {
+    e.preventDefault();
+    const t = document.getElementById("t").value.trim();
+    Z = {owner: document.getElementById("o").value.trim() || DEF.owner, repo: document.getElementById("r").value.trim() || DEF.repo, branch: Z.branch || "main", token: t || Z.token};
+    const er = document.getElementById("e");
+    if (!Z.token) { er.textContent = "Bitte den Zugangsschlüssel eintragen."; return; }
+    const b = document.getElementById("go"); b.disabled = true; b.textContent = "Prüfe Zugang …"; er.textContent = "";
+    try {
+      const c = await fetchAll();
+      ls.set(KEY, Z); ls.set(CACHE, c);
+      start(c);
+    } catch (x) {
+      er.textContent = x.message === "Failed to fetch" ? "Keine Verbindung. Für die erste Anmeldung braucht es Internet." : x.message;
+      b.disabled = false; b.textContent = "Anmelden";
+    }
+  };
+  const d = document.getElementById("del");
+  if (d) d.onclick = () => { ls.del(KEY); ls.del(CACHE); Z = Object.assign({}, DEF); showLogin("Zugang gelöscht."); };
+}
+
+/* ---------- Ablauf: gespeicherte Daten sofort, Aktualisierung im Hintergrund ---------- */
+async function boot() {
+  const cached = ls.get(CACHE);
+  if (Z.token && cached && cached.js) {
+    start(cached);
+    try {
+      const c = await fetchAll();
+      if (c.js !== cached.js || c.data !== cached.data || c.css !== cached.css || c.html !== cached.html) {
+        ls.set(CACHE, c); ls.set(KEY, Z);
+        toast("Neue Tourdaten verfügbar.", "Neu laden");
+      }
+    } catch (x) {
+      if (/ungültig|abgelaufen|keinen Zugriff/.test(x.message)) toast(x.message + " Bitte neu anmelden: Touren → ganz unten „Abmelden“.");
+      /* offline: einfach mit den gespeicherten Daten weiterarbeiten */
+    }
+    return;
+  }
+  if (!Z.token) return showLogin("");
+  try { const c = await fetchAll(); ls.set(KEY, Z); ls.set(CACHE, c); start(c); }
+  catch (x) { showLogin(x.message === "Failed to fetch" ? "Keine Verbindung." : x.message); }
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+boot();
+}
+</script>
+</body>
+</html>
