@@ -59,6 +59,18 @@ public class Bridge {
 
     @JavascriptInterface public void clear(String rid) { file(a, rid).delete(); }
 
+    /** Bildschirm während der Navigation anlassen. */
+    @JavascriptInterface public void keepScreenOn(boolean on) {
+        a.runOnUiThread(() -> {
+            if (on) a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
+    }
+
+    /** Route und Zeitwarnungen für den Hintergrunddienst: {"route":[[lat,lon],…],"alerts":[{"t":ms,"title":"…","text":"…"}]} */
+    @JavascriptInterface public void navSet(String json) { TrackService.setNav(json); }
+    @JavascriptInterface public void navClear() { TrackService.clearNav(); }
+
     @JavascriptInterface public boolean batteryOk() {
         PowerManager pm = (PowerManager) a.getSystemService(android.content.Context.POWER_SERVICE);
         return pm != null && pm.isIgnoringBatteryOptimizations(a.getPackageName());
