@@ -72,6 +72,19 @@ async function gh(path, file) {
   }
   throw new Error("GitHub-Fehler " + r.status);
 }
+/* Schreib-/Lesezugriff für das Logbuch der App (Token bleibt hier in der Hülle) */
+async function api(method, path, body) {
+  let r;
+  try {
+    r = await fetch(`https://api.github.com/repos/${enc(Z.owner.trim())}/${enc(Z.repo.trim())}/${path}`, {method, cache: "no-store",
+      headers: Object.assign({Accept: "application/vnd.github+json", Authorization: "token " + clean(Z.token)}, body ? {"Content-Type": "application/json"} : {}),
+      body: body ? JSON.stringify(body) : undefined});
+  } catch (x) { const e = new Error("Keine Verbindung"); e.offline = true; throw e; }
+  if (r.status === 204) return {};
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const e = new Error((j && j.message) || ("GitHub-Fehler " + r.status)); e.status = r.status; throw e; }
+  return j;
+}
 async function netErr(x) {
   // Ist GitHub überhaupt erreichbar (ohne Schlüssel)?
   let open = false;
@@ -96,7 +109,8 @@ function start(c) {
   window.DATA = JSON.parse(c.data);
   window.TP = Object.freeze({
     logout() { if (confirm("Zugang und gespeicherte Tourdaten von diesem Gerät löschen?")) { ls.del(KEY); ls.del(CACHE); location.reload(); } },
-    get stand() { return c.at; }
+    get stand() { return c.at; },
+    api, get branch() { return Z.branch || "main"; }
   });
   const st = document.createElement("style"); st.textContent = c.css; document.head.append(st);
   document.body.innerHTML = c.html;
