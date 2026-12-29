@@ -34,6 +34,8 @@ public class Bridge {
         return "ok";
     }
 
+    @JavascriptInterface public long tiles() { return Tiles.count(a); }
+
     @JavascriptInterface public void stop() { a.stopService(new Intent(a, TrackService.class)); }
     @JavascriptInterface public boolean running() { return TrackService.running; }
     @JavascriptInterface public String status() { return TrackService.status; }

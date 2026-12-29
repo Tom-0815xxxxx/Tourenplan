@@ -17,6 +17,9 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceResponse;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 
 import androidx.core.content.FileProvider;
 
@@ -53,7 +56,22 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(this), "TPNative");
 
+        // Kartenkacheln selbst laden – auch die, die der Service Worker anfragt
+        try {
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebResourceRequest req) {
+                    return Tiles.intercept(MainActivity.this, req);
+                }
+            });
+        } catch (Exception ignored) { }
+
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                return Tiles.intercept(MainActivity.this, req);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
