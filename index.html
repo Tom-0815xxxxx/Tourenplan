@@ -165,20 +165,29 @@ function showLogin(err) {
 }
 
 /* ---------- Ablauf: gespeicherte Daten sofort, Aktualisierung im Hintergrund ---------- */
+let shown = false;
+async function check(cached) {
+  try {
+    const c = await fetchAll();
+    if (c.js !== cached.js || c.data !== cached.data || c.css !== cached.css || c.html !== cached.html) {
+      ls.set(CACHE, c); ls.set(KEY, Z);
+      if (!shown) { shown = true; toast("Neue App-Version verfügbar.", "Neu laden"); }
+    }
+  } catch (x) {
+    if (/ungültig|abgelaufen|keinen Zugriff/.test(x.message)) toast(x.message + " Bitte neu anmelden: Touren → ganz unten „Abmelden“.");
+    /* offline: einfach mit den gespeicherten Daten weiterarbeiten */
+  }
+}
 async function boot() {
   const cached = ls.get(CACHE);
   if (Z.token && cached && cached.js) {
     start(cached);
-    try {
-      const c = await fetchAll();
-      if (c.js !== cached.js || c.data !== cached.data || c.css !== cached.css || c.html !== cached.html) {
-        ls.set(CACHE, c); ls.set(KEY, Z);
-        toast("Neue Tourdaten verfügbar.", "Neu laden");
-      }
-    } catch (x) {
-      if (/ungültig|abgelaufen|keinen Zugriff/.test(x.message)) toast(x.message + " Bitte neu anmelden: Touren → ganz unten „Abmelden“.");
-      /* offline: einfach mit den gespeicherten Daten weiterarbeiten */
-    }
+    await check(cached);
+    /* Die Handy-App läuft oft tagelang im Hintergrund weiter: beim Zurückkehren erneut nach Updates schauen */
+    let last = Date.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - last > 10 * 60e3) { last = Date.now(); check(ls.get(CACHE) || cached); }
+    });
     return;
   }
   if (!Z.token) return showLogin("");
