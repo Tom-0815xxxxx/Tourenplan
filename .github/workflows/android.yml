@@ -24,10 +24,12 @@ jobs:
         run: gradle -p android assembleRelease --no-daemon --stacktrace
       - name: APKs mit geheimem Schlüssel signieren
         env:
-          SIGN_KEY_B64: ${{ secrets.SIGN_KEY_B64 }}
-          SIGN_PW: ${{ secrets.SIGN_PW }}
+          SIGN_KEY_B64: ${{ secrets.SIGN_KEY_B64 || secrets.SIGN_KEY_B64_1 }}
+          SIGN_PW: ${{ secrets.SIGN_PW || secrets.SIGN_PW_1 }}
         run: |
           test -n "$SIGN_KEY_B64" || { echo "::error::Secret SIGN_KEY_B64 fehlt (siehe android/README.md)"; exit 1; }
+          SIGN_PW=$(printf %s "$SIGN_PW" | tr -d "[:space:]")
+          echo "::add-mask::$SIGN_PW"
           export SIGN_KEY="$RUNNER_TEMP/sign.p12"
           printf %s "$SIGN_KEY_B64" | base64 -d > "$SIGN_KEY"
           android/signieren.sh "$PWD"
