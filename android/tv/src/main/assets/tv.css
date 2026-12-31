@@ -1,0 +1,36 @@
+:root{--bg:#10161a;--card:#172026;--ink:#e6ecef;--ink2:#9aa8b0;--line:#2a363d;--live:#4cc37a;--trk:#d2231b;--warn:#f0b429}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+html{font-size:1.25vw}
+body{background:var(--bg);color:var(--ink);font:1.5rem/1.4 Barlow,system-ui,sans-serif}
+[hidden]{display:none!important}
+h1,dd,#state{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.1}
+#map{position:absolute;inset:0 27rem 0 0;background:var(--card)}
+#side{position:absolute;inset:0 0 0 auto;width:27rem;padding:3rem 2.5rem 2.5rem 2rem;display:flex;flex-direction:column;background:var(--bg)}
+#state{display:flex;align-items:center;gap:.7rem;font-size:1.7rem;color:var(--c)}
+#state i{width:1.1rem;height:1.1rem;border-radius:50%;background:var(--c)}
+#title{font-size:2.8rem;margin-top:.6rem}
+#who{color:var(--ink2);font-size:1.35rem}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem 1rem;margin-top:1.6rem}
+dt{font-size:1.2rem;color:var(--ink2)}
+dd{font-size:2rem;white-space:nowrap}
+.big dd{font-size:3.1rem}
+dd small{font-size:.5em;margin-left:.25em}
+#prof{flex:1;min-height:4rem;max-height:11rem;width:100%;margin-top:1.6rem}
+#age{font-size:1.4rem;font-weight:600;margin-top:1.2rem}
+#age.old{color:var(--warn)}
+#hint{font-size:1.1rem;color:var(--ink2);margin-top:.3rem}
+#idle,#login{position:absolute;inset:0;z-index:1500;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:0 10rem;gap:1rem}
+#idle h1,#login h1{font-size:5rem}
+#idle p{font-size:2rem}.k{color:var(--ink2)}.m,#idle .m{font-size:1.5rem;color:var(--ink2);margin-top:2rem;max-width:44rem}
+form{display:flex;gap:1rem;margin-top:1rem}
+input,button{font:600 1.8rem Barlow,sans-serif;border-radius:.8rem;padding:1rem 1.6rem;border:.25rem solid transparent}
+input{width:36rem;background:var(--card);color:var(--ink);border-color:var(--line)}
+button{background:var(--card);color:var(--ink)}
+input:focus,button:focus{outline:0;border-color:#fff}
+button:focus{background:var(--ink);color:var(--bg)}
+#err{color:var(--warn);min-height:1.4em}
+#menu{position:absolute;inset:0;z-index:2000;background:rgba(0,0,0,.6);display:grid;place-items:center}
+#menu div{display:grid;gap:1rem}
+.leaflet-container{font:1rem Barlow,sans-serif}
+.me{width:2.4rem;height:2.4rem;margin:-1.2rem 0 0 -1.2rem;border-radius:50%;background:#1f6fb2;border:.35rem solid #fff;box-shadow:0 .2rem 1rem rgba(0,0,0,.5)}

@@ -109,6 +109,7 @@ public class TrackService extends Service implements LocationListener {
     private Location last;
     private int count = 0;
     private long started;
+    private java.util.concurrent.ScheduledFuture<?> live;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -140,6 +141,8 @@ public class TrackService extends Service implements LocationListener {
         try {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000, 0, this, Looper.getMainLooper());
             running = true;
+            if (live != null) live.cancel(false);
+            live = Live.schedule(getApplicationContext(), rid);
             status = "GPS wird gesucht …";
         } catch (SecurityException e) {
             status = "Standortfreigabe fehlt";
@@ -193,6 +196,7 @@ public class TrackService extends Service implements LocationListener {
     @Override
     public void onDestroy() {
         running = false;
+        if (live != null) { live.cancel(false); live = null; }
         if (handler != null) { handler.removeCallbacks(checker); handler = null; }
         try { if (lm != null) lm.removeUpdates(this); } catch (Exception ignored) { }
         try { if (wl != null && wl.isHeld()) wl.release(); } catch (Exception ignored) { }

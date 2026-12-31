@@ -36,6 +36,12 @@ public class Bridge {
 
     @JavascriptInterface public long tiles() { return Tiles.count(a); }
 
+    /** Live-Übertragung für den Fernseher: Einstellungen (JSON mit rid, tour, title, who, start, owner, repo, token). */
+    @JavascriptInterface public void liveSet(String json) { Live.set(a.getApplicationContext(), json); }
+    /** Letzten Stand senden: "pause", "ende" oder "aus" (löscht die Position). */
+    @JavascriptInterface public void liveState(String rid, String state) { Live.finish(a.getApplicationContext(), clean(rid), state); }
+    @JavascriptInterface public String liveStatus() { return Live.status; }
+
     @JavascriptInterface public void stop() { a.stopService(new Intent(a, TrackService.class)); }
     @JavascriptInterface public boolean running() { return TrackService.running; }
     @JavascriptInterface public String status() { return TrackService.status; }
@@ -59,7 +65,7 @@ public class Bridge {
         return sb.append(']').toString();
     }
 
-    @JavascriptInterface public void clear(String rid) { file(a, rid).delete(); }
+    @JavascriptInterface public void clear(String rid) { Live.forget(a.getApplicationContext(), clean(rid)); file(a, rid).delete(); }
 
     /** Bildschirm während der Navigation anlassen. */
     @JavascriptInterface public void keepScreenOn(boolean on) {

@@ -127,6 +127,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        Live.resume(getApplicationContext());   // nicht gesendeten Endstand nachholen
         askPerms();
         if (state != null) web.restoreState(state);
         else web.loadUrl(URL);

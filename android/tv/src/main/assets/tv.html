@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tourenplan TV</title>
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tv.css">
+</head>
+<body>
+<div id="map"></div>
+<aside id="side" hidden>
+  <p id="state"><i></i><span></span></p>
+  <h1 id="title"></h1>
+  <p id="who"></p>
+  <dl>
+    <div class="big"><dt>Strecke</dt><dd id="km"></dd></div>
+    <div class="big"><dt>Aufstieg</dt><dd id="up"></dd></div>
+    <div><dt>Zeit</dt><dd id="time"></dd></div>
+    <div><dt>in Bewegung</dt><dd id="mov"></dd></div>
+    <div><dt>Höhe</dt><dd id="alt"></dd></div>
+    <div><dt>Abstieg</dt><dd id="dn"></dd></div>
+  </dl>
+  <svg id="prof" role="img" aria-label="Höhenprofil"></svg>
+  <p id="age"></p>
+  <p id="hint"></p>
+</aside>
+<section id="idle" hidden><p class="k" id="i-k"></p><h1 id="i-t"></h1><p id="i-s"></p><p class="m" id="i-m"></p></section>
+<section id="login" hidden>
+  <h1>Tourenplan TV</h1>
+  <p>Zugangsschlüssel für den Fernseher eingeben (nur Leserecht).</p>
+  <form id="f"><input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button id="go">Anmelden</button></form>
+  <p id="err" role="alert"></p>
+  <p class="m">Tipp: Mit der Fernbedienung in der Google-TV-App auf dem Handy lässt sich der Schlüssel einfügen, statt ihn zu tippen.</p>
+</section>
+<section id="menu" hidden><div><button data-a="zu">Zurück zur Karte</button><button data-a="ab">Abmelden</button></div></section>
+<script src="leaflet.js"></script>
+<script src="tv.js"></script>
+</body>
+</html>

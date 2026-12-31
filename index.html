@@ -110,6 +110,9 @@ function start(c) {
   window.TP = Object.freeze({
     logout() { if (confirm("Zugang und gespeicherte Tourdaten von diesem Gerät löschen?")) { ls.del(KEY); ls.del(CACHE); location.reload(); } },
     get stand() { return c.at; },
+    /* Live-Übertragung zum Fernseher: nur in der Android-App. Der Schlüssel geht direkt an den Android-Teil. */
+    get canLive() { try { return !!(window.TPNative && typeof TPNative.liveSet === "function"); } catch (e) { return false; } },
+    live(cfg) { TPNative.liveSet(JSON.stringify(Object.assign({}, cfg, {owner: Z.owner.trim(), repo: Z.repo.trim(), token: clean(Z.token)}))); },
     api, get branch() { return Z.branch || "main"; }
   });
   const st = document.createElement("style"); st.textContent = c.css; document.head.append(st);

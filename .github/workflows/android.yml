@@ -2,7 +2,7 @@ name: Android-App bauen
 on:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'lib/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -22,12 +22,22 @@ jobs:
           gradle-version: '8.7'
       - name: APK bauen
         run: gradle -p android assembleRelease --no-daemon --stacktrace
-      - name: APK bereitstellen
-        run: cp android/app/build/outputs/apk/release/app-release.apk Tourenplan.apk
+      - name: APKs mit geheimem Schlüssel signieren
+        env:
+          SIGN_KEY_B64: ${{ secrets.SIGN_KEY_B64 }}
+          SIGN_PW: ${{ secrets.SIGN_PW }}
+        run: |
+          test -n "$SIGN_KEY_B64" || { echo "::error::Secret SIGN_KEY_B64 fehlt (siehe android/README.md)"; exit 1; }
+          export SIGN_KEY="$RUNNER_TEMP/sign.p12"
+          printf %s "$SIGN_KEY_B64" | base64 -d > "$SIGN_KEY"
+          android/signieren.sh "$PWD"
+          rm -f "$SIGN_KEY"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: app-${{ github.run_number }}
           name: Tourenplan-App ${{ github.run_number }}
           body: "Android-App (Version 1.0.${{ github.run_number }}). Enthält keine Tourdaten – die kommen nach der Anmeldung."
-          files: Tourenplan.apk
+          files: |
+            Tourenplan.apk
+            TourenplanTV.apk
           make_latest: true

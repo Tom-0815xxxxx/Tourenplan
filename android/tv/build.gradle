@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'de.tourenplan.tv'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'de.tourenplan.tv'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+    // Leaflet aus dem gemeinsamen Ordner lib/
+    sourceSets { main { assets.srcDirs += '../../lib'; res.srcDirs += '../app/src/main/res' } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
